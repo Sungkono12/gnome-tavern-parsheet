@@ -1,0 +1,4 @@
+*.pass
+*.key
+.env
+.DS_Store

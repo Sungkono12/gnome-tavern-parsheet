@@ -1,0 +1,27 @@
+name: gno test
+on: [push, pull_request]
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Gno toolchain v1.8.1
+        run: |
+          curl -fsSL https://raw.githubusercontent.com/gnolang/gno/master/misc/install.sh | sh -s -- --version v1.8.1
+          echo "$HOME/.gno/bin" >> "$GITHUB_PATH"
+      - name: Clone matching Gno source for GNOROOT stdlibs
+        run: git clone --depth 1 --branch v1.8.1 https://github.com/gnolang/gno.git /tmp/gno-src
+      - name: Lint and test realm
+        working-directory: realm
+        env:
+          GNOROOT: /tmp/gno-src
+        run: |
+          gno version
+          gno lint .
+          gno test -v .
+      - name: Independent math cross-check
+        run: |
+          out=$(python3 scripts/recompute.py "1,2,3,6,8;1,2,4,6,7;1,3,3,5,8" "500,80,30,10,4" "0,0,0,1,0")
+          echo "$out"
+          echo "$out" | grep -q "rtp_bps=9390"
+          echo "$out" | grep -q "hit_bps=2571"
